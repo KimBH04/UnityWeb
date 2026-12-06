@@ -49,6 +49,9 @@ public class ScoreManager : MonoBehaviour
         bestText.text = "BEST: " + best;
         resultPanel.SetActive(true);                                       // GameOver 안에 원래 있던 줄
         doubleButton.SetActive(DummyAds.Instance.IsRewardedReady());       // 그 아래에 추가. 광고가 준비됐을 때만 버튼 표시
+        // GameOver 안, doubleButton.SetActive(...) 줄 아래에 추가
+        coinDoubleButton.SetActive(DummyIAP.Coins >= 30);                    // 코인이 충분할 때만 버튼 표시
+
         Time.timeScale = 0f;
     }
 
@@ -61,7 +64,8 @@ public class ScoreManager : MonoBehaviour
         playCount++;
         bool enoughPlays = playCount >= 2;                                       // 첫 판 뒤에는 띄우지 않음
         bool enoughTime = Time.realtimeSinceStartup - lastAdTime > adCooldown;   // 마지막 광고 뒤 일정 시간
-        if (enoughPlays && enoughTime && DummyAds.Instance.IsInterstitialReady())
+        bool noAds = DummyIAP.IsOwned("no_ads");                                 // ScoreManager.cs 의 Restart 안, if 위에 추가
+        if (!noAds && enoughPlays && enoughTime && DummyAds.Instance.IsInterstitialReady())
         {
             lastAdTime = Time.realtimeSinceStartup;
             AdStats.Instance.Count("interstitial");          // Restart 의 ShowInterstitial 바로 위에 추가
@@ -91,5 +95,20 @@ public class ScoreManager : MonoBehaviour
         score *= 2;
         GameOver();                                      // 최고 점수 비교, 표시, 서버 저장을 다시
         doubleButton.SetActive(false);                   // 한 판에 한 번만
+        // OnRewardClosed 의 doubleButton.SetActive(false); 뒤에 추가
+        coinDoubleButton.SetActive(false);
+
+    }
+
+    public GameObject coinDoubleButton;                  // ScoreManager.cs. 결과 화면의 '코인 30개로 점수 2배' 버튼
+ 
+    public void SpendCoinsForDouble() { DummyIAP.Spend(30, OnSpent); }       // 버튼의 On Click
+ 
+    void OnSpent(bool ok)                                // 서버에서 코인을 깎은 뒤 불림
+    {
+        if (!ok) return;                                 // 코인이 모자라거나 저장에 실패하면 아무 일 없음
+        score *= 2;
+        GameOver();
+        doubleButton.SetActive(false); coinDoubleButton.SetActive(false);    // 2배는 한 판에 한 번
     }
 }
