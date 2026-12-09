@@ -14,8 +14,20 @@ public class ScoreManager : MonoBehaviour
 
     public GameObject startPanel;
 
+    bool ended = false;
+
     private void Start()
     {
+       // Start 안에 추가 (Start 가 없으면 만듦)
+        DummyAnalytics.Log("game_start");
+ 
+        // GameOver 안, 맨 위에 추가
+        if (!ended)
+        {
+            ended = true;
+            DummyAnalytics.Log("game_over", "score", score);
+        }
+
         Time.timeScale = 0f;
         startPanel.SetActive(true);
     }
@@ -69,6 +81,9 @@ public class ScoreManager : MonoBehaviour
         {
             lastAdTime = Time.realtimeSinceStartup;
             AdStats.Instance.Count("interstitial");          // Restart 의 ShowInterstitial 바로 위에 추가
+            // ScoreManager.cs 의 Restart 안, DummyAds.Instance.ShowInterstitial(Reload); 바로 위에 추가
+            DummyAnalytics.Log("ad_show", "kind", "interstitial");
+
             DummyAds.Instance.ShowInterstitial(Reload);
         }
         else Reload();
@@ -85,11 +100,16 @@ public class ScoreManager : MonoBehaviour
  
     public void WatchAdForDouble()                       // 버튼의 On Click
     {
+        // WatchAdForDouble 안, 맨 위에 추가
+        DummyAnalytics.Log("ad_show", "kind", "rewarded");
         DummyAds.Instance.ShowRewarded(OnRewardClosed);
     }
  
     void OnRewardClosed(bool earned)                     // 광고가 닫히면 DummyAds 가 부름
     {
+        // OnRewardClosed 안, 맨 위에 추가
+        if (earned) DummyAnalytics.Log("ad_reward", "reward", "double_score");
+
         if (!earned) return;                             // 중간에 닫았으면 보상 없음
         AdStats.Instance.Count("rewarded");                  // OnRewardClosed 의 score *= 2; 바로 위에 추가
         score *= 2;
@@ -107,6 +127,9 @@ public class ScoreManager : MonoBehaviour
     void OnSpent(bool ok)                                // 서버에서 코인을 깎은 뒤 불림
     {
         if (!ok) return;                                 // 코인이 모자라거나 저장에 실패하면 아무 일 없음
+        // ScoreManager.cs 의 OnSpent 안, if (!ok) return; 아래에 추가
+        DummyAnalytics.Log("coin_spend", "amount", 30, "where", "double_score");
+
         score *= 2;
         GameOver();
         doubleButton.SetActive(false); coinDoubleButton.SetActive(false);    // 2배는 한 판에 한 번

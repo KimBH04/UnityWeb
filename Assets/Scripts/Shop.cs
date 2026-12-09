@@ -30,6 +30,9 @@ public class Shop : MonoBehaviour
  
     void OnResult(PurchaseResult result)                   // 결제가 끝나면 모듈이 부름
     {
+        // Shop.cs 의 OnResult 안, 맨 위에 추가
+        DummyAnalytics.Log("purchase", "product", result.productId, "state", result.state.ToString());
+
         if (result.state == PurchaseState.Success) statusText.text = "구매 완료";
         else if (result.state == PurchaseState.Pending) statusText.text = "결제 대기 중. 완료되면 코인이 들어옴";
         else statusText.text = "구매 안 됨: " + result.message;            // 취소, 결제 실패, 이미 보유
